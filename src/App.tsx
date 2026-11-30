@@ -6,6 +6,11 @@ import { applyTheme, useSettings } from './store/settings';
 import { loadAll } from './store/data';
 import { SettingsScreen } from './screens/Settings';
 import { Placeholder } from './screens/Placeholder';
+import { Lookup } from './screens/lookup/Lookup';
+import { Detail } from './screens/lookup/Detail';
+import { Sources } from './screens/Sources';
+import { RollHost } from './components/RollHost';
+import { useContent } from './content/registry';
 
 function Nav() {
   const dm = useSettings((s) => s.dmTools);
@@ -30,15 +35,20 @@ function Nav() {
 
 function ScrollTop() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 }
 
 export function App() {
   const theme = useSettings((s) => s.theme);
-  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
   useEffect(() => {
     loadAll();
+    useContent.getState().load();
   }, []);
   return (
     <HashRouter>
@@ -48,8 +58,9 @@ export function App() {
           <Routes>
             <Route path="/" element={<Navigate to="/characters" replace />} />
             <Route path="/characters/*" element={<Placeholder title="Characters" note="Character list, wizard and sheet arrive in a later milestone." />} />
-            <Route path="/lookup/*" element={<Placeholder title="Lookup" note="SRD lookup arrives in the next milestone." />} />
-            <Route path="/sources" element={<Placeholder title="Sources" note="Source packs arrive in the next milestone." />} />
+            <Route path="/lookup" element={<Lookup />} />
+            <Route path="/lookup/:packId/:kind/:id" element={<Detail />} />
+            <Route path="/sources" element={<Sources />} />
             <Route path="/dm/*" element={<Placeholder title="DM" note="Encounters arrive in a later milestone." />} />
             <Route path="/settings" element={<SettingsScreen />} />
             <Route path="*" element={<Navigate to="/characters" replace />} />
@@ -59,6 +70,7 @@ export function App() {
       </div>
       <Toaster />
       <ConfirmHost />
+      <RollHost />
     </HashRouter>
   );
 }

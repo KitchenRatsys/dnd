@@ -1,0 +1,99 @@
+{
+  "format": "dnd-pack/1",
+  "id": "frost-isles",
+  "name": "Frost Isles",
+  "abbreviation": "FI",
+  "version": "1.0.0",
+  "author": "DnD App",
+  "license": "CC BY 4.0",
+  "description": "A small example pack showing every entry type.",
+  "spells": [
+    {
+      "id": "frostwake-arrow",
+      "name": "Frostwake Arrow",
+      "level": 1,
+      "school": "Evocation",
+      "classes": ["Ranger", "Wizard"],
+      "castingTime": "1 bonus action",
+      "range": "Self",
+      "components": ["V"],
+      "duration": "Up to 1 minute",
+      "concentration": true,
+      "ritual": false,
+      "text": "The next time you hit a creature with a ranged weapon attack before this spell ends, the arrow trails a wake of frost. The target takes an extra 2d6 cold damage and its speed is reduced by 10 feet until the start of your next turn.",
+      "higherLevels": "When you cast this spell using a spell slot of 2nd level or higher, the cold damage increases by 1d6 for each slot level above 1st.",
+      "damage": { "type": "Cold", "bySlot": { "1": "2d6", "2": "3d6", "3": "4d6", "4": "5d6", "5": "6d6" } }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "frost-wolf",
+      "name": "Frost Wolf",
+      "size": "Medium",
+      "type": "beast",
+      "alignment": "unaligned",
+      "ac": 13,
+      "acNote": "natural armor",
+      "hp": 22,
+      "hitDice": "4d8+4",
+      "speed": "40 ft.",
+      "abilities": { "str": 14, "dex": 15, "con": 12, "int": 3, "wis": 12, "cha": 6 },
+      "skills": { "Perception": 3, "Stealth": 4 },
+      "resistances": "cold",
+      "senses": "passive Perception 13",
+      "languages": "—",
+      "cr": 1,
+      "xp": 200,
+      "traits": [{ "name": "Pack Tactics", "text": "The wolf has advantage on attack rolls against a creature if at least one of the wolf's allies is within 5 feet of the creature and the ally isn't incapacitated." }],
+      "actions": [
+        {
+          "name": "Bite",
+          "text": "Melee Weapon Attack: +4 to hit, reach 5 ft., one target. Hit: 7 (2d4 + 2) piercing damage plus 2 (1d4) cold damage.",
+          "attackBonus": 4,
+          "damage": [{ "dice": "2d4+2", "type": "Piercing" }, { "dice": "1d4", "type": "Cold" }]
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "longbow",
+      "name": "Longbow",
+      "type": "weapon",
+      "magic": true,
+      "rarity": "Uncommon",
+      "attunement": false,
+      "text": "A longbow of pale yew strung with frozen gut. Arrows fired from it deal an extra 1 cold damage.",
+      "weapon": { "category": "martial", "range": "ranged", "damage": "1d8", "damageType": "Piercing", "properties": ["Ammunition", "Heavy", "Two-Handed"], "normalRange": 150, "longRange": 600 }
+    }
+  ],
+  "races": [
+    {
+      "id": "frostborn",
+      "name": "Frostborn",
+      "speed": 30,
+      "size": "Medium",
+      "abilityBonuses": { "con": 2, "wis": 1 },
+      "traits": [{ "name": "Cold Resistance", "text": "You have resistance to cold damage." }],
+      "languages": "Common and Giant."
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "ice-fisher",
+      "name": "Ice Fisher",
+      "skills": ["Survival", "Nature"],
+      "equipment": ["Fishing tackle", "Common clothes", "10 gp"],
+      "feature": { "name": "Hole in the Ice", "text": "You can always find food and fresh water on frozen lakes and coasts for yourself and up to five others." }
+    }
+  ],
+  "feats": [
+    { "id": "cold-blooded", "name": "Cold Blooded", "prerequisite": "CON 13", "text": "You gain resistance to cold damage and ignore the effects of extreme cold." }
+  ],
+  "rules": [
+    { "id": "thin-ice", "name": "Thin Ice", "category": "Environment", "text": "Thin ice has a weight tolerance of 3d10 × 10 pounds per 10-foot-square area. Whenever the total weight on an area of thin ice exceeds its tolerance, the ice in that area breaks." }
+  ],
+  "conditions": [
+    { "id": "frostbitten", "name": "Frostbitten", "text": "- A frostbitten creature has disadvantage on Dexterity checks.\n- Its speed is reduced by 10 feet." }
+  ]
+}

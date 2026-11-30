@@ -180,3 +180,5 @@ pre { background: var(--sf); border-radius: 12px; padding: 10px; font-size: 12px
 @media (min-width: 900px) {
   .nav { left: 50%; transform: translateX(-50%); max-width: 720px; border: 1px solid var(--ln); border-bottom: 0; border-radius: 16px 16px 0 0; }
 }
+.ico.filled { fill: currentColor; }
+details summary { cursor: pointer; list-style: none; } details summary::-webkit-details-marker { display: none; }
