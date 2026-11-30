@@ -1,0 +1,32 @@
+# Builds a debug APK with Capacitor. Run it from the Actions tab ("Run workflow"),
+# then download the APK from the run's Artifacts section.
+name: Android APK
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap add android
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dnd-app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
