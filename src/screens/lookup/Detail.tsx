@@ -4,7 +4,7 @@ import { Header } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { Markdown } from '../../components/Markdown';
 import { showRolls } from '../../components/RollHost';
-import { useContent, entryKey, packMeta, SRD_ID, type Entry } from '../../content/registry';
+import { useContent, useEntries, entryKey, packMeta, SRD_ID, type Entry } from '../../content/registry';
 import { KIND_LABEL, crLabel, spellLevel, cap, ordinal } from '../../content/format';
 import { ABILITIES, type Kind, type Spell, type Monster, type Item, type ClassDef, type Subclass, type Race, type Background, type Feat, type MonsterAction, type Ability } from '../../content/types';
 import { mod, roll, rollD20, rollDamage, signed, type RollResult } from '../../lib/dice';
@@ -176,7 +176,7 @@ function Features({ list }: { list: { level: number; name: string; text: string 
 }
 
 function ClassView({ c }: { c: ClassDef }) {
-  const subs = useContent((s) => s.entries.filter((e) => e.kind === 'subclasses' && (e.data as Subclass).class === c.name));
+  const subs = useEntries('subclasses').filter((e) => (e.data as Subclass).class === c.name);
   return (
     <>
       <Line k="Hit die" v={`d${c.hitDie}`} />
