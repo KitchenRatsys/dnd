@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams, Navigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { Header, useDebounced } from '../../components/ui';
 import { Icon } from '../../components/Icon';
@@ -8,35 +8,47 @@ import { entrySummary, crLabel, cap } from '../../content/format';
 import type { Kind, Spell, Monster, Item } from '../../content/types';
 
 type Cat = 'all' | 'fav' | 'spells' | 'monsters' | 'items' | 'classes' | 'races' | 'backgrounds' | 'feats' | 'rules';
-const CATS: [Cat, string][] = [
-  ['all', 'All'], ['fav', '★ Favorites'], ['spells', 'Spells'], ['monsters', 'Monsters'], ['items', 'Items'],
-  ['classes', 'Classes'], ['races', 'Races'], ['backgrounds', 'Backgrounds'], ['feats', 'Feats'], ['rules', 'Rules'],
+/** Categories shown on the Lookup landing page: [id, title, subtitle]. */
+export const CATS: [Exclude<Cat, 'all'>, string, string][] = [
+  ['spells', 'Spells', 'Filter by class, level, school'],
+  ['monsters', 'Bestiary', 'Monsters by CR, type, size'],
+  ['items', 'Items', 'Gear, weapons, armor, magic items'],
+  ['classes', 'Classes', 'Classes and subclasses'],
+  ['races', 'Races', 'Ancestries and subraces'],
+  ['backgrounds', 'Backgrounds', 'Skills and features'],
+  ['feats', 'Feats', ''],
+  ['rules', 'Rules', 'Rules and conditions'],
+  ['fav', '★ Favorites', 'Everything you starred'],
 ];
+export const isCat = (c: string | undefined): c is Exclude<Cat, 'all'> => CATS.some(([id]) => id === c);
 const catKinds: Record<Cat, Kind[] | null> = {
   all: null, fav: null, spells: ['spells'], monsters: ['monsters'], items: ['items'], classes: ['classes', 'subclasses'],
   races: ['races'], backgrounds: ['backgrounds'], feats: ['feats'], rules: ['rules', 'conditions'],
 };
 
 interface Filters {
-  q: string; cat: Cat; sources: string[] | null;
+  /** Search text per category ('' key = landing page). */
+  queries: Record<string, string>; sources: string[] | null;
   spLevel: string; spClass: string; spSchool: string; conc: boolean; ritual: boolean;
   cr: string; mType: string; size: string;
   iType: string; rarity: string; attune: boolean;
 }
-const initial: Filters = { q: '', cat: 'all', sources: null, spLevel: '', spClass: '', spSchool: '', conc: false, ritual: false, cr: '', mType: '', size: '', iType: '', rarity: '', attune: false };
+const initial: Filters = { queries: {}, sources: null, spLevel: '', spClass: '', spSchool: '', conc: false, ritual: false, cr: '', mType: '', size: '', iType: '', rarity: '', attune: false };
 /** Kept outside the component so filters survive leaving and returning to Lookup. */
 export const useLookupState = create<Filters & { set(p: Partial<Filters>): void; reset(): void }>((set) => ({ ...initial, set: (p) => set(p), reset: () => set(initial) }));
 
 const uniq = <T,>(xs: T[]) => [...new Set(xs)].filter((x) => x !== undefined && x !== '') as T[];
 
-export function Lookup() {
+/** One category's list (or every category when cat is 'all', used by the landing search). */
+export function LookupList({ cat, query, onQuery, embedded }: { cat: Cat; query: string; onQuery: (q: string) => void; embedded?: boolean }) {
   const f = useLookupState();
   const { entries, favorites, toggleFavorite, srd, installed, ready, error } = useContent();
-  const q = useDebounced(f.q.trim().toLowerCase());
+  const q = useDebounced(query.trim().toLowerCase());
   const [limit, setLimit] = useState(100);
 
   const packs = useMemo(() => [...(srd ? [srd] : []), ...installed.filter((p) => p.enabled).map((p) => p.pack)], [srd, installed]);
-  const kinds = catKinds[f.cat];
+  const kinds = catKinds[cat];
+  const title = CATS.find(([id]) => id === cat)?.[1] ?? 'Lookup';
   const pool = useMemo(() => entries.filter((e) => !kinds || kinds.includes(e.kind)), [entries, kinds]);
   const opts = useMemo(() => {
     const spells = pool.filter((e) => e.kind === 'spells').map((e) => e.data as Spell);
@@ -55,10 +67,10 @@ export function Lookup() {
 
   const results = useMemo(() => {
     return pool.filter((e) => {
-      if (f.cat === 'fav' && !favorites.includes(e.key)) return false;
+      if (cat === 'fav' && !favorites.includes(e.key)) return false;
       if (f.sources && !f.sources.includes(e.packId)) return false;
       if (q && !e.displayName.toLowerCase().includes(q)) return false;
-      if (f.cat === 'spells') {
+      if (cat === 'spells') {
         const s = e.data as Spell;
         if (f.spLevel !== '' && s.level !== Number(f.spLevel)) return false;
         if (f.spClass && !s.classes.includes(f.spClass)) return false;
@@ -66,13 +78,13 @@ export function Lookup() {
         if (f.conc && !s.concentration) return false;
         if (f.ritual && !s.ritual) return false;
       }
-      if (f.cat === 'monsters') {
+      if (cat === 'monsters') {
         const m = e.data as Monster;
         if (f.cr !== '' && m.cr !== Number(f.cr)) return false;
         if (f.mType && m.type !== f.mType) return false;
         if (f.size && m.size !== f.size) return false;
       }
-      if (f.cat === 'items') {
+      if (cat === 'items') {
         const it = e.data as Item;
         if (f.iType && it.type !== f.iType) return false;
         if (f.rarity && it.rarity !== f.rarity) return false;
@@ -80,7 +92,7 @@ export function Lookup() {
       }
       return true;
     });
-  }, [pool, f, q, favorites]);
+  }, [pool, f, cat, q, favorites]);
 
   const toggleSource = (id: string) => {
     const all = packs.map((p) => p.id);
@@ -91,13 +103,12 @@ export function Lookup() {
 
   return (
     <>
-      <Header title="Lookup" />
-      <input className="search" type="search" placeholder="Search spells, monsters, items, rules…" value={f.q} onChange={(e) => { f.set({ q: e.target.value }); setLimit(100); }} aria-label="Search" />
-      <div className="chips x" role="tablist" aria-label="Category">
-        {CATS.map(([c, label]) => (
-          <button key={c} role="tab" aria-selected={f.cat === c} className={`chip ${f.cat === c ? 'on' : ''}`} onClick={() => { f.set({ cat: c }); setLimit(100); }}>{label}</button>
-        ))}
-      </div>
+      {!embedded && (
+        <>
+          <Header title={title} back="/lookup" />
+          <input className="search" type="search" placeholder={`Search ${title.replace('★ ', '').toLowerCase()}…`} value={query} onChange={(e) => { onQuery(e.target.value); setLimit(100); }} aria-label="Search" />
+        </>
+      )}
 
       {packs.length > 1 && (
         <>
@@ -110,7 +121,7 @@ export function Lookup() {
         </>
       )}
 
-      {f.cat === 'spells' && (
+      {cat === 'spells' && (
         <div className="g2" style={{ marginTop: 10 }}>
           <Select label="Level" value={f.spLevel} onChange={(spLevel) => f.set({ spLevel })} options={[['', 'Any level'], ['0', 'Cantrip'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((l) => [String(l), `Level ${l}`] as [string, string])]} />
           <Select label="Class" value={f.spClass} onChange={(spClass) => f.set({ spClass })} options={[['', 'Any class'], ...opts.classes.map((c) => [c, c] as [string, string])]} />
@@ -121,14 +132,14 @@ export function Lookup() {
           </div>
         </div>
       )}
-      {f.cat === 'monsters' && (
+      {cat === 'monsters' && (
         <div className="g3" style={{ marginTop: 10 }}>
           <Select label="CR" value={f.cr} onChange={(cr) => f.set({ cr })} options={[['', 'Any CR'], ...opts.crs.map((c) => [String(c), `CR ${crLabel(c)}`] as [string, string])]} />
           <Select label="Type" value={f.mType} onChange={(mType) => f.set({ mType })} options={[['', 'Any type'], ...opts.mTypes.map((c) => [c, cap(c)] as [string, string])]} />
           <Select label="Size" value={f.size} onChange={(size) => f.set({ size })} options={[['', 'Any size'], ...opts.sizes.map((c) => [c, c] as [string, string])]} />
         </div>
       )}
-      {f.cat === 'items' && (
+      {cat === 'items' && (
         <div className="g3" style={{ marginTop: 10 }}>
           <Select label="Type" value={f.iType} onChange={(iType) => f.set({ iType })} options={[['', 'Any type'], ...opts.iTypes.map((c) => [c, cap(c)] as [string, string])]} />
           <Select label="Rarity" value={f.rarity} onChange={(rarity) => f.set({ rarity })} options={[['', 'Any rarity'], ...opts.rarities.map((c) => [c, c] as [string, string])]} />
@@ -142,7 +153,7 @@ export function Lookup() {
         <ResultRow key={e.key} e={e} fav={favorites.includes(e.key)} onFav={() => toggleFavorite(e.key)} />
       ))}
       {results.length > limit && <button className="btn wide" style={{ marginTop: 10 }} onClick={() => setLimit(limit + 200)}>Show more</button>}
-      {ready && results.length === 0 && <div className="empty">{f.cat === 'fav' ? 'No favorites yet. Tap the star on any entry.' : 'Nothing matches.'}</div>}
+      {ready && results.length === 0 && <div className="empty">{cat === 'fav' ? 'No favorites yet. Tap the star on any entry.' : 'Nothing matches.'}</div>}
     </>
   );
 }
@@ -167,4 +178,45 @@ function Select({ label, value, onChange, options }: { label: string; value: str
       {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
     </select>
   );
+}
+
+/** Lookup landing page: pick a category, or search everything at once. */
+export function LookupHome() {
+  const f = useLookupState();
+  const { entries, favorites, ready } = useContent();
+  const q = f.queries[''] ?? '';
+  const setQ = (v: string) => f.set({ queries: { ...f.queries, '': v } });
+  const counts = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const [id] of CATS) {
+      const kinds = catKinds[id];
+      out[id] = id === 'fav' ? favorites.length : entries.filter((e) => kinds?.includes(e.kind)).length;
+    }
+    return out;
+  }, [entries, favorites]);
+  return (
+    <>
+      <Header title="Lookup" />
+      <input className="search" type="search" placeholder="Search everything…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search everything" />
+      {q.trim() ? (
+        <LookupList cat="all" query={q} onQuery={setQ} embedded />
+      ) : (
+        <div className="col" style={{ gap: 0 }}>
+          {CATS.map(([id, title, sub]) => (
+            <Link key={id} className="r" to={`/lookup/c/${id}`}>
+              <span><b style={{ fontSize: 16 }}>{title}</b>{sub && <><br /><span className="sub">{sub}</span></>}</span>
+              <span className="row" style={{ gap: 8 }}><span className="sub">{ready ? counts[id].toLocaleString() : ''}</span><span className="sub">›</span></span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function LookupCategory() {
+  const { cat } = useParams();
+  const f = useLookupState();
+  if (!isCat(cat)) return <Navigate to="/lookup" replace />;
+  return <LookupList cat={cat} query={f.queries[cat] ?? ''} onQuery={(v) => f.set({ queries: { ...f.queries, [cat]: v } })} />;
 }

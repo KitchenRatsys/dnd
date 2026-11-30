@@ -6,7 +6,7 @@ import { applyTheme, useSettings } from './store/settings';
 import { loadAll } from './store/data';
 import { SettingsScreen } from './screens/Settings';
 import { Placeholder } from './screens/Placeholder';
-import { Lookup } from './screens/lookup/Lookup';
+import { LookupHome, LookupCategory } from './screens/lookup/Lookup';
 import { Detail } from './screens/lookup/Detail';
 import { Sources } from './screens/Sources';
 import { CharacterList } from './screens/characters/List';
@@ -80,7 +80,8 @@ export function App() {
             <Route path="/characters/:id/wizard" element={<Wizard />} />
             <Route path="/characters/:id/levelup" element={<LevelUp />} />
             <Route path="/characters/:id/play" element={<Play />} />
-            <Route path="/lookup" element={<Lookup />} />
+            <Route path="/lookup" element={<LookupHome />} />
+            <Route path="/lookup/c/:cat" element={<LookupCategory />} />
             <Route path="/lookup/:packId/:kind/:id" element={<Detail actions={(e) => <div className="row wrap" style={{ marginBottom: 10 }}><AddToCharacter e={e} /><AddToEncounter e={e} /></div>} />} />
             <Route path="/sources" element={<Sources />} />
             <Route path="/dm" element={dm ? <DmHome /> : <Placeholder title="DM" note="Turn on DM tools in Settings to plan and run encounters." />} />
