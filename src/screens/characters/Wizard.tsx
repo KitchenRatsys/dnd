@@ -18,6 +18,11 @@ import { ordinal } from '../../content/format';
 import type { Character, ScoreMethod } from '../../types';
 import { HpLevels } from './HpLevels';
 import { AsiEditor } from './AsiChoice';
+import { Markdown } from '../../components/Markdown';
+import { BackgroundView, ClassView, RaceView } from '../lookup/Detail';
+
+const keepInView = (el: HTMLElement) => requestAnimationFrame(() => { const top = el.getBoundingClientRect().top; if (top < 60) window.scrollBy({ top: top - 70 }); });
+const bonusText = (b: Partial<Record<Ability, number>>) => Object.entries(b).map(([k, v]) => `${k.toUpperCase()} ${signed(v!)}`).join(', ');
 
 const STEPS = ['Basics', 'Race', 'Class and level', 'Ability scores', 'Background', 'Skills', 'Spells', 'Equipment'];
 
@@ -101,35 +106,56 @@ function RaceStep({ c, update }: StepProps) {
         const d = e.data as Race;
         const on = c.race?.name === d.name;
         return (
-          <button key={e.key} className={`opt ${on ? 'on' : ''}`} onClick={() => update({ race: { name: d.name, packId: e.packId, subrace: d.subraces?.[0]?.name } })}>
-            <b>{e.displayName}</b>
-            <span className="sub">{Object.entries(d.abilityBonuses).map(([k, v]) => `${k.toUpperCase()} ${signed(v!)}`).join(', ')}{d.abilityChoice ? `, +${d.abilityChoice.amount} to ${d.abilityChoice.count} others` : ''} · speed {d.speed} ft.</span>
-          </button>
+          <div key={e.key} className={`opt ${on ? 'on' : ''}`}>
+            <button className="opt-head" aria-expanded={on} onClick={(ev) => { if (!on) { update({ race: { name: d.name, packId: e.packId, subrace: d.subraces?.[0]?.name } }); keepInView(ev.currentTarget); } }}>
+              <b>{e.displayName}</b>
+              <span className="sub">{bonusText(d.abilityBonuses)}{d.abilityChoice ? `, +${d.abilityChoice.amount} to ${d.abilityChoice.count} others` : ''} · speed {d.speed} ft.</span>
+            </button>
+            {on && (
+              <div className="fold">
+                {d.abilityChoice && (
+                  <>
+                    <div className="lab" style={{ marginTop: 0 }}>Choose {d.abilityChoice.count} abilities for +{d.abilityChoice.amount}</div>
+                    <div className="chips">
+                      {ABILITIES.filter((a) => !d.abilityChoice!.exclude?.includes(a)).map((a) => (
+                        <button key={a} className={`chip ${chosen[a] ? 'on' : ''}`} onClick={() => {
+                          const cur = Object.keys(chosen).filter((k) => chosen[k as Ability]) as Ability[];
+                          const next = cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a].slice(-d.abilityChoice!.count);
+                          update({ race: { ...c.race!, chosen: Object.fromEntries(next.map((x) => [x, d.abilityChoice!.amount])) } });
+                        }}>{a.toUpperCase()}</button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {d.subraces && d.subraces.length > 0 && (
+                  <>
+                    <div className="lab" style={d.abilityChoice ? undefined : { marginTop: 0 }}>Subrace</div>
+                    {d.subraces.map((s) => {
+                      const son = c.race?.subrace === s.name;
+                      return (
+                        <div key={s.name} className={`sr ${son ? 'on' : ''}`}>
+                          <button className="opt-head" aria-pressed={son} onClick={() => update({ race: { ...c.race!, subrace: s.name } })}>
+                            <b>{s.name}</b> <span className="sub">{bonusText(s.abilityBonuses)}</span>
+                          </button>
+                          {son && (
+                            <div style={{ marginTop: 6 }}>
+                              {s.text && <Markdown text={s.text} />}
+                              {s.traits.map((t) => <div key={t.name}><b style={{ display: 'inline' }}>{t.name}.</b> <Markdown text={t.text} /></div>)}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                    <button className={`sr ${!c.race?.subrace ? 'on' : ''}`} aria-pressed={!c.race?.subrace} onClick={() => update({ race: { ...c.race!, subrace: undefined } })}><b>No subrace</b></button>
+                  </>
+                )}
+                <div className="lab">What {e.displayName.toLowerCase()} characters get</div>
+                <RaceView r={d} subraces={false} />
+              </div>
+            )}
+          </div>
         );
       })}
-      {r?.subraces && r.subraces.length > 0 && (
-        <>
-          <div className="lab">Subrace</div>
-          <div className="chips">
-            {r.subraces.map((s) => <button key={s.name} className={`chip ${c.race?.subrace === s.name ? 'on' : ''}`} onClick={() => update({ race: { ...c.race!, subrace: s.name } })}>{s.name}</button>)}
-            <button className={`chip ${!c.race?.subrace ? 'on' : ''}`} onClick={() => update({ race: { ...c.race!, subrace: undefined } })}>None</button>
-          </div>
-        </>
-      )}
-      {r?.abilityChoice && (
-        <>
-          <div className="lab">Choose {r.abilityChoice.count} abilities for +{r.abilityChoice.amount}</div>
-          <div className="chips">
-            {ABILITIES.filter((a) => !r.abilityChoice!.exclude?.includes(a)).map((a) => (
-              <button key={a} className={`chip ${chosen[a] ? 'on' : ''}`} onClick={() => {
-                const cur = Object.keys(chosen).filter((k) => chosen[k as Ability]) as Ability[];
-                const next = cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a].slice(-r.abilityChoice!.count);
-                update({ race: { ...c.race!, chosen: Object.fromEntries(next.map((x) => [x, r.abilityChoice!.amount])) } });
-              }}>{a.toUpperCase()}</button>
-            ))}
-          </div>
-        </>
-      )}
       <label className="fld" style={{ marginTop: 12 }}>Or type a custom race
         <input className="input" value={r ? '' : c.race?.name ?? ''} placeholder="e.g. Aasimar" onChange={(e) => update({ race: e.target.value ? { name: e.target.value } : undefined })} />
       </label>
@@ -171,6 +197,12 @@ function ClassStep({ c, update, L }: StepProps & { L: ReturnType<typeof useLooku
               </div>
             )}
             {warn && <div className="sub" style={{ color: 'var(--gold)', marginTop: 6 }}>⚠ {warn} You can still take it.</div>}
+            {def && (
+              <details open={c.classes.length === 1 && i === 0} style={{ marginTop: 8 }}>
+                <summary className="sub">What a {x.name.toLowerCase()} gets</summary>
+                <div style={{ marginTop: 8, fontSize: 14 }}><ClassView c={def} /></div>
+              </details>
+            )}
           </div>
         );
       })}
@@ -285,10 +317,14 @@ function BackgroundStep({ c, update }: StepProps) {
     <>
       {bgs.map((e) => {
         const b = e.data as Background;
+        const on = c.background?.name === b.name;
         return (
-          <button key={e.key} className={`opt ${c.background?.name === b.name ? 'on' : ''}`} onClick={() => pick(b, e.packId)}>
-            <b>{e.displayName}</b><span className="sub">{b.skills.join(', ')} · {b.feature.name}</span>
-          </button>
+          <div key={e.key} className={`opt ${on ? 'on' : ''}`}>
+            <button className="opt-head" aria-expanded={on} onClick={(ev) => { if (!on) { pick(b, e.packId); keepInView(ev.currentTarget); } }}>
+              <b>{e.displayName}</b><span className="sub">{b.skills.join(', ')} · {b.feature.name}</span>
+            </button>
+            {on && <div className="fold"><BackgroundView b={b} /></div>}
+          </div>
         );
       })}
       <label className="fld" style={{ marginTop: 12 }}>Or type a custom background
