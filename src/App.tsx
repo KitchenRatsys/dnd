@@ -15,6 +15,9 @@ import { Wizard } from './screens/characters/Wizard';
 import { CharacterSheet } from './screens/characters/Sheet';
 import { LevelUp } from './screens/characters/LevelUp';
 import { AddToCharacter } from './screens/lookup/AddTo';
+import { AddToEncounter } from './screens/lookup/AddToEncounter';
+import { DmHome } from './screens/dm/DmHome';
+import { EncounterScreen } from './screens/dm/EncounterScreen';
 import { RollHost } from './components/RollHost';
 import { useContent } from './content/registry';
 import { useLastCharacter } from './store/nav';
@@ -56,6 +59,7 @@ function ScrollTop() {
 
 export function App() {
   const theme = useSettings((s) => s.theme);
+  const dm = useSettings((s) => s.dmTools);
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
@@ -77,9 +81,10 @@ export function App() {
             <Route path="/characters/:id/levelup" element={<LevelUp />} />
             <Route path="/characters/:id/play" element={<Play />} />
             <Route path="/lookup" element={<Lookup />} />
-            <Route path="/lookup/:packId/:kind/:id" element={<Detail actions={(e) => <div className="row wrap" style={{ marginBottom: 10 }}><AddToCharacter e={e} /></div>} />} />
+            <Route path="/lookup/:packId/:kind/:id" element={<Detail actions={(e) => <div className="row wrap" style={{ marginBottom: 10 }}><AddToCharacter e={e} /><AddToEncounter e={e} /></div>} />} />
             <Route path="/sources" element={<Sources />} />
-            <Route path="/dm/*" element={<Placeholder title="DM" note="Encounters arrive in a later milestone." />} />
+            <Route path="/dm" element={dm ? <DmHome /> : <Placeholder title="DM" note="Turn on DM tools in Settings to plan and run encounters." />} />
+            <Route path="/dm/:id" element={<EncounterScreen />} />
             <Route path="/settings" element={<SettingsScreen />} />
             <Route path="*" element={<Navigate to="/characters" replace />} />
           </Routes>

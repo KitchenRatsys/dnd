@@ -15,6 +15,8 @@ export interface Settings {
   backupReminder: boolean;
   backupEveryDays: number;
   lastBackupAt: number | null;
+  /** DM party list, for planning encounters. */
+  party: import('../types').PartyMember[];
   /** Page that lists downloadable source packs. */
   sourcesUrl: string;
 }
@@ -31,6 +33,7 @@ export const defaultSettings: Settings = {
   backupReminder: true,
   backupEveryDays: 14,
   lastBackupAt: null,
+  party: [],
   sourcesUrl: SOURCES_URL,
 };
 
