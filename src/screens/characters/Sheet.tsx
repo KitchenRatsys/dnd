@@ -286,7 +286,7 @@ function SpellsTab({ c, d, editing, update, tap }: TabProps) {
       {c.spells.some((s) => s.level > 0) && <p className="sub"><span className="dot f" />prepared</p>}
       <div className="row" style={{ marginTop: 10 }}>
         <button className="btn sm" onClick={() => setOpen(true)}>+ Add spells</button>
-        <Link className="btn sm" to="/lookup">Browse in Lookup</Link>
+        <Link className="btn sm" to="/lookup/c/spells">Browse in Lookup</Link>
       </div>
       <EntryPicker open={open} onClose={() => setOpen(false)} kind="spells" title="Add spells" multi
         filter={classNames.length ? (e) => (e.data as Spell).level <= Math.max(maxLevel, 0) && (e.data as Spell).classes.some((n) => classNames.includes(n)) : undefined}
