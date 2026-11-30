@@ -17,20 +17,24 @@ import { LevelUp } from './screens/characters/LevelUp';
 import { AddToCharacter } from './screens/lookup/AddTo';
 import { RollHost } from './components/RollHost';
 import { useContent } from './content/registry';
+import { useLastCharacter } from './store/nav';
+import { Play } from './screens/play/Play';
 
 function Nav() {
   const dm = useSettings((s) => s.dmTools);
+  const last = useLastCharacter((s) => s.path);
   const tabs: [string, string, string][] = [
-    ['/characters', 'chars', 'Characters'],
+    [last ?? '/characters', 'chars', 'Characters'],
     ['/lookup', 'look', 'Lookup'],
     ...(dm ? ([['/dm', 'dm', 'DM']] as [string, string, string][]) : []),
     ['/sources', 'src', 'Sources'],
     ['/settings', 'more', 'Settings'],
   ];
+  const { pathname } = useLocation();
   return (
     <nav className="nav" aria-label="Main">
       {tabs.map(([to, icon, label]) => (
-        <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'on' : '')}>
+        <NavLink key={label} to={to} className={({ isActive }) => (isActive || (icon === 'chars' && pathname.startsWith('/characters')) ? 'on' : '')}>
           <Icon name={icon} className="ico" />
           {label}
         </NavLink>
@@ -43,6 +47,9 @@ function ScrollTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    const m = /^\/characters\/(c_[^/]+)(\/play)?$/.exec(pathname);
+    if (m) useLastCharacter.getState().set(pathname);
+    else if (pathname === '/characters' || pathname === '/characters/new') useLastCharacter.getState().set(null);
   }, [pathname]);
   return null;
 }
@@ -68,7 +75,7 @@ export function App() {
             <Route path="/characters/:id" element={<CharacterSheet />} />
             <Route path="/characters/:id/wizard" element={<Wizard />} />
             <Route path="/characters/:id/levelup" element={<LevelUp />} />
-            <Route path="/characters/:id/play" element={<Placeholder title="Play mode" note="Play mode arrives in the next milestone." />} />
+            <Route path="/characters/:id/play" element={<Play />} />
             <Route path="/lookup" element={<Lookup />} />
             <Route path="/lookup/:packId/:kind/:id" element={<Detail actions={(e) => <div className="row wrap" style={{ marginBottom: 10 }}><AddToCharacter e={e} /></div>} />} />
             <Route path="/sources" element={<Sources />} />
