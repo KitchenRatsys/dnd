@@ -9,6 +9,12 @@ import { Placeholder } from './screens/Placeholder';
 import { Lookup } from './screens/lookup/Lookup';
 import { Detail } from './screens/lookup/Detail';
 import { Sources } from './screens/Sources';
+import { CharacterList } from './screens/characters/List';
+import { NewCharacter } from './screens/characters/New';
+import { Wizard } from './screens/characters/Wizard';
+import { CharacterSheet } from './screens/characters/Sheet';
+import { LevelUp } from './screens/characters/LevelUp';
+import { AddToCharacter } from './screens/lookup/AddTo';
 import { RollHost } from './components/RollHost';
 import { useContent } from './content/registry';
 
@@ -57,9 +63,14 @@ export function App() {
         <main className="main">
           <Routes>
             <Route path="/" element={<Navigate to="/characters" replace />} />
-            <Route path="/characters/*" element={<Placeholder title="Characters" note="Character list, wizard and sheet arrive in a later milestone." />} />
+            <Route path="/characters" element={<CharacterList />} />
+            <Route path="/characters/new" element={<NewCharacter />} />
+            <Route path="/characters/:id" element={<CharacterSheet />} />
+            <Route path="/characters/:id/wizard" element={<Wizard />} />
+            <Route path="/characters/:id/levelup" element={<LevelUp />} />
+            <Route path="/characters/:id/play" element={<Placeholder title="Play mode" note="Play mode arrives in the next milestone." />} />
             <Route path="/lookup" element={<Lookup />} />
-            <Route path="/lookup/:packId/:kind/:id" element={<Detail />} />
+            <Route path="/lookup/:packId/:kind/:id" element={<Detail actions={(e) => <div className="row wrap" style={{ marginBottom: 10 }}><AddToCharacter e={e} /></div>} />} />
             <Route path="/sources" element={<Sources />} />
             <Route path="/dm/*" element={<Placeholder title="DM" note="Encounters arrive in a later milestone." />} />
             <Route path="/settings" element={<SettingsScreen />} />
