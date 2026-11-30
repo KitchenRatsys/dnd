@@ -105,8 +105,36 @@ export interface Template extends Base {
   character: Character;
 }
 
-export interface Encounter extends Base {
-  [key: string]: unknown;
+export interface EncounterMonster {
+  key: string; // `${packId}/monsters/${id}` or a custom id
+  name: string;
+  packId?: string;
+  monsterId?: string;
+  qty: number;
+  cr?: number;
+  xp: number;
+  hp: number;
+  ac: number;
 }
+
+export interface EncounterRef { id: string; name: string; packId?: string; refId?: string; level?: number; qty?: number }
+
+export interface Combatant { id: string; name: string; monsterKey: string; hp: number; max: number; ac: number }
+
+export interface EncounterRun {
+  round: number;
+  combatants: Combatant[];
+  effects: import('./play/types').Effect[];
+}
+
+export interface Encounter extends Base {
+  monsters: EncounterMonster[];
+  spells: EncounterRef[];
+  loot: EncounterRef[];
+  notes: string;
+  run?: EncounterRun;
+}
+
+export interface PartyMember { id: string; name: string; level: number }
 
 export type { ClassResource };
