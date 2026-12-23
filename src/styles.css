@@ -118,6 +118,29 @@ a { color: var(--ac); }
 .tabs button { flex: none; border: 0; background: none; padding: 10px; font-weight: 600; font-size: 14px; color: var(--mut); border-bottom: 2px solid transparent; min-height: 44px; }
 .tabs button.on { color: var(--ink); border-color: var(--ac); }
 
+/* The sheet's views: all tabs fit a phone and stay in reach while scrolling. */
+.tabs.fit { position: sticky; top: 0; z-index: 5; background: var(--bg); gap: 0; padding-top: var(--safe-t); }
+.tabs.fit button { flex: 1 0 auto; padding: 10px 3px; font-size: 13px; }
+
+/* Rows that expand in place */
+.fx { border-bottom: 1px solid var(--ln); }
+.fx.on { background: var(--sf); border-radius: 14px; border-color: transparent; margin: 4px -8px; padding: 0 8px; }
+.fx-row { display: flex; align-items: center; gap: 8px; }
+.fx-head { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 2px; border: 0; background: none; text-align: left; }
+.fx-t { font-weight: 600; font-size: 15px; }
+.fx-s { display: block; }
+.fx-tag { margin-left: 6px; font-size: 11px; padding: 0 6px; }
+.fx-c { flex: none; color: var(--mut); font-size: 20px; line-height: 1; transition: transform .15s; }
+.fx.on > .fx-row .fx-c { transform: rotate(90deg); }
+.fx-dot { flex: none; padding: 0; width: 36px; }
+.fx-dot .dot { margin: 0; }
+.btn.fx-add { flex: none; width: 40px; font-size: 17px; color: var(--ac); }
+.btn.fx-add.on { background: var(--ac); border-color: var(--ac); color: #fff; }
+.fx-body { padding: 0 2px 12px; font-size: 14px; }
+.fx.dim .fx-t { color: var(--mut); }
+.vh { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+.later { margin-top: 12px; }
+
 .li { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--ln); font-size: 15px; gap: 10px; }
 .li .v { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 button.li { width: 100%; background: none; border-width: 0 0 1px; text-align: left; }

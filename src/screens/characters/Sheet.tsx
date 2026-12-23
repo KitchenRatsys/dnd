@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Header, Sheet as BottomSheet, confirmSheet, toast } from '../../components/ui';
 import { Avatar } from '../../components/Avatar';
@@ -7,20 +7,21 @@ import { EntryPicker } from '../../components/Pickers';
 import { useCharacters } from '../../store/data';
 import { cloneCharacter, exportCharacter, saveAsTemplate, saveCharacter } from '../../store/characters';
 import { useLookup } from '../../rules/content-lookup';
-import { derive, type Derived, type Stat } from '../../rules/character';
+import { derive, type Stat } from '../../rules/character';
 import { summary } from '../../rules/factory';
 import { inventoryFromItem } from '../../rules/starters';
-import { ABILITIES, type Spell } from '../../content/types';
-import { ordinal } from '../../content/format';
+import { ABILITIES } from '../../content/types';
 import { pickImage } from '../../lib/files';
 import { signed } from '../../lib/dice';
 import { uid } from '../../lib/id';
 import { useSettings } from '../../store/settings';
+import { useSheetTab } from '../../store/nav';
 import type { Character, Feature } from '../../types';
 import { StatSheet } from './StatSheet';
-import { useSpellsFor } from './Wizard';
+import { ClassTab, FeatsTab, OriginTab, SpellsTab, type TabProps } from './SheetViews';
 
-type Tab = 'core' | 'skills' | 'spells' | 'gear' | 'notes';
+const TABS = ['core', 'skills', 'spells', 'class', 'feats', 'origin', 'gear', 'notes'] as const;
+type Tab = (typeof TABS)[number];
 
 export function useCharacter(): [Character | undefined, (c: Character) => void, boolean] {
   const { id } = useParams();
@@ -31,9 +32,17 @@ export function useCharacter(): [Character | undefined, (c: Character) => void, 
 
 export function CharacterSheet() {
   const [c, save, loaded] = useCharacter();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState(params.get('edit') === '1');
-  const [tab, setTab] = useState<Tab>((params.get('tab') as Tab) || 'core');
+  const remembered = useSheetTab((s) => (c ? s.tabs[c.id] : undefined));
+  const tab = TABS.find((t) => t === (params.get('tab') ?? remembered)) ?? 'core';
+  const top = useRef<HTMLDivElement>(null);
+  const setTab = (t: Tab) => {
+    if (c) useSheetTab.getState().set(c.id, t);
+    setParams((p) => { p.set('tab', t); return p; }, { replace: true, preventScrollReset: true });
+    // When scrolled into a long list, start the next view from its top.
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView();
+  };
   const [statOpen, setStatOpen] = useState<{ stat: Stat; mod?: boolean } | null>(null);
   const L = useLookup();
   const d = useMemo(() => (c ? derive(c, L) : null), [c, L]);
@@ -77,15 +86,19 @@ export function CharacterSheet() {
         <StatBox s={d.prof} label="Prof" onTap={(s) => tap(s, true)} mod />
       </div>
 
-      <div className="tabs" role="tablist">
-        {(['core', 'skills', 'spells', 'gear', 'notes'] as Tab[]).map((t) => (
+      <div ref={top} />
+      <div className="tabs fit" role="tablist">
+        {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>
         ))}
       </div>
 
       {tab === 'core' && <CoreTab c={c} d={d} editing={editing} update={update} tap={tap} />}
       {tab === 'skills' && <SkillsTab c={c} d={d} editing={editing} update={update} tap={tap} />}
-      {tab === 'spells' && <SpellsTab c={c} d={d} editing={editing} update={update} tap={tap} />}
+      {tab === 'spells' && <SpellsTab key={c.id} c={c} d={d} editing={editing} update={update} tap={tap} />}
+      {tab === 'class' && <ClassTab c={c} d={d} editing={editing} update={update} tap={tap} />}
+      {tab === 'feats' && <FeatsTab c={c} d={d} editing={editing} update={update} tap={tap} />}
+      {tab === 'origin' && <OriginTab c={c} d={d} editing={editing} update={update} tap={tap} />}
       {tab === 'gear' && <GearTab c={c} d={d} editing={editing} update={update} tap={tap} />}
       {tab === 'notes' && <NotesTab c={c} d={d} editing={editing} update={update} tap={tap} />}
 
@@ -101,8 +114,6 @@ function StatBox({ s, label, onTap, mod }: { s: Stat; label: string; onTap: (s: 
     </button>
   );
 }
-
-type TabProps = { c: Character; d: Derived; editing: boolean; update: (p: Partial<Character>) => void; tap: (s: Stat, mod?: boolean) => void };
 
 function CoreTab({ c, d, editing, update, tap }: TabProps) {
   const nav = useNavigate();
@@ -167,45 +178,13 @@ function EditableLine({ label, value, editing, onChange }: { label: string; valu
 }
 
 function Features({ c, editing, update }: { c: Character; editing: boolean; update: (p: Partial<Character>) => void }) {
-  const L = useLookup();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<Feature>({ id: '', name: '', text: '' });
-  const groups: [string, { name: string; text?: string; level?: number; id?: string }[]][] = [];
-  for (const x of c.classes) {
-    const def = L.cls(x.name);
-    if (def) groups.push([x.name, def.features.filter((f) => f.level <= x.level)]);
-    const sub = x.subclass ? L.subclass(x.name, x.subclass) : undefined;
-    if (sub) groups.push([`${x.subclass}`, sub.features.filter((f) => f.level <= x.level)]);
-  }
-  const race = c.race ? L.race(c.race.name) : undefined;
-  const sub = race?.subraces?.find((s) => s.name === c.race?.subrace);
-  if (race) groups.push([c.race!.subrace ?? race.name, [...race.traits, ...(sub?.traits ?? [])]]);
-  const bg = c.background ? L.background(c.background.name) : undefined;
-  if (bg) groups.push([`${bg.name} background`, [bg.feature]]);
-  const feats = [...c.feats, ...c.levels.flatMap((l) => (l.asi?.kind === 'feat' ? [{ id: `${l.className}${l.classLevel}`, name: l.asi.feat, text: l.asi.text }] : []))];
   return (
     <>
-      <div className="lab">Features and traits</div>
-      {groups.filter(([, l]) => l.length).map(([title, list]) => (
-        <details key={title} className="card" style={{ padding: '10px 14px' }}>
-          <summary><b>{title}</b> <span className="sub">· {list.length}</span></summary>
-          {list.map((f, i) => <div key={i} style={{ marginTop: 10 }}><b>{f.name}</b>{f.level ? <span className="sub"> · {ordinal(f.level)}</span> : null}<Markdown text={f.text} /></div>)}
-        </details>
-      ))}
-      {feats.length > 0 && (
-        <details className="card" style={{ padding: '10px 14px' }} open>
-          <summary><b>Feats</b> <span className="sub">· {feats.length}</span></summary>
-          {feats.map((f) => (
-            <div key={f.id} style={{ marginTop: 10 }}>
-              <div className="row sp"><b>{f.name}</b>{editing && c.feats.some((x) => x.id === f.id) && <button className="btn sm ghost" onClick={() => update({ feats: c.feats.filter((x) => x.id !== f.id) })}>✕</button>}</div>
-              <Markdown text={f.text} />
-            </div>
-          ))}
-        </details>
-      )}
       {c.features.length > 0 && (
         <details className="card" style={{ padding: '10px 14px' }} open>
-          <summary><b>Other features</b> <span className="sub">· {c.features.length}</span></summary>
+          <summary><b>Custom features</b> <span className="sub">· {c.features.length}</span></summary>
           {c.features.map((f) => (
             <div key={f.id} style={{ marginTop: 10 }}>
               <div className="row sp"><b>{f.name}</b>{f.source && <span className="sub">{f.source}</span>}{editing && <button className="btn sm ghost" onClick={() => update({ features: c.features.filter((x) => x.id !== f.id) })}>✕</button>}</div>
@@ -214,7 +193,7 @@ function Features({ c, editing, update }: { c: Character; editing: boolean; upda
           ))}
         </details>
       )}
-      <button className="btn sm" onClick={() => { setDraft({ id: uid('f_'), name: '', text: '' }); setAdding(true); }}>+ Custom feature or feat</button>
+      <button className="btn sm" style={{ marginTop: 14 }} onClick={() => { setDraft({ id: uid('f_'), name: '', text: '' }); setAdding(true); }}>+ Custom feature or feat</button>
       <BottomSheet open={adding} onClose={() => setAdding(false)} title="Add a feature">
         <label className="fld">Name<input className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
         <label className="fld">Description<textarea className="input" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} /></label>
@@ -248,53 +227,6 @@ function SkillsTab({ c, d, editing, update, tap }: TabProps) {
         </div>
       ))}
       <p className="sub"><span className="dot f" />proficient <span className="dot x" style={{ marginLeft: 10 }} />expertise</p>
-    </>
-  );
-}
-
-function SpellsTab({ c, d, editing, update, tap }: TabProps) {
-  const { maxLevel, classNames } = useSpellsFor(c);
-  const [open, setOpen] = useState(false);
-  const byLevel = new Map<number, typeof c.spells>();
-  for (const s of [...c.spells].sort((a, b) => a.name.localeCompare(b.name))) byLevel.set(s.level, [...(byLevel.get(s.level) ?? []), s]);
-  const has = (name: string) => c.spells.some((s) => s.name === name);
-  return (
-    <>
-      {d.casters.map((x) => (
-        <div key={x.className}>
-          {d.casters.length > 1 && <div className="lab">{x.className}</div>}
-          <button className="li" onClick={() => tap(x.dc)}><span>Spell save DC</span><span className="v">{x.dc.value}{x.dc.overridden && <span className="gdot" />}</span></button>
-          <button className="li" onClick={() => tap(x.attack, true)}><span>Spell attack</span><span className="v">{signed(x.attack.value)}{x.attack.overridden && <span className="gdot" />}</span></button>
-          <div className="sub" style={{ padding: '6px 2px' }}>{[x.cantrips && `${x.cantrips} cantrips`, x.known && `${x.known} spells known`, x.preparedMax && `prepare ${x.preparedMax}`].filter(Boolean).join(' · ')}</div>
-        </div>
-      ))}
-      {[...byLevel.keys()].sort((a, b) => a - b).map((lv) => (
-        <div key={lv}>
-          <div className="lab">{lv === 0 ? 'Cantrips' : `${ordinal(lv)} level`}{lv > 0 && (d.slots[lv - 1] || (d.pact?.level === lv && d.pact.count)) ? ` · ${(d.slots[lv - 1] ?? 0) + (d.pact?.level === lv ? d.pact.count : 0)} slots` : ''}</div>
-          {byLevel.get(lv)!.map((s) => (
-            <div className="li" key={s.name}>
-              <span className="row" style={{ gap: 6 }}>
-                {lv > 0 && <button className="btn sm ghost" style={{ padding: 0 }} aria-label={s.prepared ? 'Unprepare' : 'Prepare'} onClick={() => update({ spells: c.spells.map((x) => (x === s ? { ...x, prepared: !x.prepared } : x)) })}><span className={`dot ${s.prepared ? 'f' : ''}`} /></button>}
-                {s.id && s.packId ? <Link to={`/lookup/${s.packId}/spells/${s.id}`} style={{ color: 'var(--ink)', textDecoration: 'none' }}>{s.name}</Link> : s.name}
-              </span>
-              {editing ? <button className="btn sm ghost" aria-label={`Remove ${s.name}`} onClick={() => update({ spells: c.spells.filter((x) => x !== s) })}>✕</button> : <span className="sub">›</span>}
-            </div>
-          ))}
-        </div>
-      ))}
-      {c.spells.length === 0 && <div className="empty">No spells yet.</div>}
-      {c.spells.some((s) => s.level > 0) && <p className="sub"><span className="dot f" />prepared</p>}
-      <div className="row" style={{ marginTop: 10 }}>
-        <button className="btn sm" onClick={() => setOpen(true)}>+ Add spells</button>
-        <Link className="btn sm" to="/lookup/c/spells">Browse in Lookup</Link>
-      </div>
-      <EntryPicker open={open} onClose={() => setOpen(false)} kind="spells" title="Add spells" multi
-        filter={classNames.length ? (e) => (e.data as Spell).level <= Math.max(maxLevel, 0) && (e.data as Spell).classes.some((n) => classNames.includes(n)) : undefined}
-        selected={(e) => has(e.name)}
-        onPick={(e) => {
-          const s = e.data as Spell;
-          update({ spells: has(s.name) ? c.spells.filter((x) => x.name !== s.name) : [...c.spells, { name: s.name, id: s.id, packId: e.packId, level: s.level, prepared: s.level > 0 ? true : undefined, source: classNames.find((n) => s.classes.includes(n)) }] });
-        }} />
     </>
   );
 }
