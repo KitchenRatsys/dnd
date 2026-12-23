@@ -12,7 +12,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Load the signing key
         env:
           KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -23,11 +23,11 @@ jobs:
             exit 1
           fi
           echo "$KEY" | base64 --decode > "$RUNNER_TEMP/dnd-app.keystore"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -39,7 +39,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
         run: scripts/build-apk.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dnd-app-apk
           path: dnd-app.apk
