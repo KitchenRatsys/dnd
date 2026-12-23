@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { OnBack } from '../../lib/back';
 import { Header, Seg, Stepper, toast } from '../../components/ui';
 import { Avatar } from '../../components/Avatar';
 import { EntryPicker } from '../../components/Pickers';
@@ -56,6 +57,7 @@ export function Wizard() {
 
   return (
     <>
+      {step > 0 && <OnBack run={() => go(step - 1)} />}
       <Header title={STEPS[step]} back="/characters" actions={<span className="sub">Step {step + 1} of {STEPS.length}</span>} />
       <div className="prog">{STEPS.map((_, i) => <i key={i} className={i <= step ? 'on' : ''} />)}</div>
       {step === 0 && <Basics c={c} update={update} />}

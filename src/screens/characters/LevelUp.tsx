@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { OnBack } from '../../lib/back';
 import { Header, toast } from '../../components/ui';
 import { Markdown } from '../../components/Markdown';
 import { useEntries } from '../../content/registry';
@@ -68,6 +69,7 @@ export function LevelUp() {
 
   return (
     <>
+      {idx > 0 && <OnBack run={back} />}
       <Header title={`Level ${d.level + 1}`} back actions={<span className="sub">{idx + 1} of {steps.length}</span>} />
       <div className="prog">{steps.map((s, i) => <i key={s} className={i <= idx ? 'on' : ''} />)}</div>
 
