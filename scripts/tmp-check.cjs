@@ -6,18 +6,22 @@ const ID = 'io.github.kitchenratsys.dnd';
 fs.mkdirSync('/tmp/shots', { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shot = (n) => fs.writeFileSync(`/tmp/shots/${n}.png`, execSync('adb exec-out screencap -p', { maxBuffer: 5e7 }));
+const ui = () => { sh('adb shell uiautomator dump /sdcard/u.xml'); return [...sh('adb shell cat /sdcard/u.xml').matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).join(' | '); };
+const PHASE = process.argv[2];
 (async () => {
   const [d] = await _android.devices();
   const open = async () => { sh(`adb shell monkey -p ${ID} -c android.intent.category.LAUNCHER 1`); const w = await d.webView({ pkg: ID }, { timeout: 60000 }); const p = await w.page(); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); await p.waitForTimeout(3000); return p; };
+  let p, text;
+  if (PHASE === '1') {
   console.log('install v1', sh('adb install /tmp/v1.apk'));
-  let p = await open();
+  p = await open();
   await p.evaluate(() => { location.hash = '#/characters/new'; });
   await p.waitForTimeout(2000);
   await p.locator('button.tpl', { hasText: 'Wizard' }).click();
   await p.waitForTimeout(2000);
   const url = p.url(); console.log('sheet', url); shot('1-sheet');
   await p.getByRole('button', { name: /Export .json/ }).first().click();
-  await wait(5000); shot('2-share-character');
+  await wait(5000); shot('2-share-character'); console.log('SHARE SHEET:', ui());
   const top = sh('adb shell dumpsys activity activities').split('\n').filter((l) => /ResumedActivity/i.test(l)).join('\n');
   console.log(top);
   if (!/Chooser|Resolver|intentresolver/i.test(top)) throw new Error('share sheet did not open');
@@ -31,12 +35,14 @@ const shot = (n) => fs.writeFileSync(`/tmp/shots/${n}.png`, execSync('adb exec-o
   const after = await p.evaluate(() => localStorage.getItem('dnd-settings'));
   console.log('settings before/after cancel', before, after);
   if (after && JSON.parse(after).lastBackupAt) throw new Error('cancel counted as backup');
-  console.log('update v2', sh('adb install -r /tmp/v2.apk'));
+  sh(`adb shell am force-stop ${ID}`); console.log('update v2', sh('adb install -r /tmp/v2.apk'));
   console.log(sh(`adb shell dumpsys package ${ID} | grep versionCode`));
+  console.log('PHASE1 OK'); process.exit(0);
+  }
   p = await open();
   await p.evaluate(() => { location.hash = '#/characters'; });
   await p.waitForTimeout(2000); shot('5-after-update');
-  const text = await p.locator('main').innerText(); console.log(text);
+  text = await p.locator('main').innerText(); console.log(text);
   if (!/Wizard/.test(text)) throw new Error('character lost in update');
   console.log('ALL OK'); await d.close(); process.exit(0);
 })().catch((e) => { console.log(e); try { shot('error'); } catch {} process.exit(1); });

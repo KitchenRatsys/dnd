@@ -40,7 +40,8 @@ jobs:
           sleep 20; pgrep -af qemu || { cat /tmp/emu.log; exit 1; }
           timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 /tmp/emu.log; exit 1; }
           set +e; mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core >/dev/null
-          cp $GITHUB_WORKSPACE/scripts/tmp-*.cjs . && node tmp-check.cjs; A=$?; node tmp-pocket.cjs && exit $A
+          cp $GITHUB_WORKSPACE/scripts/tmp-*.cjs . 
+          set -e; for f in tmp-check tmp-pocket; do node $f.cjs 1; sleep 3; node $f.cjs 2; done
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: emulator-shots, path: /tmp/shots }
