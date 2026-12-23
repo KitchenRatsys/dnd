@@ -5,3 +5,7 @@ ios
 *.log
 .DS_Store
 coverage
+*.keystore
+*.jks
+*.p12
+*.apk

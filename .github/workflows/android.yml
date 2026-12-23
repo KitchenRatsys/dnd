@@ -1,15 +1,28 @@
-# Builds a debug APK with Capacitor. Run it from the Actions tab ("Run workflow"),
+# Builds a signed APK with Capacitor. Run it from the Actions tab ("Run workflow"),
 # then download the APK from the run's Artifacts section.
+# Needs the secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (see the README).
 name: Android APK
 on:
   workflow_dispatch:
   release:
     types: [published]
+permissions:
+  contents: read
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Load the signing key
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets first. See the README. Without the permanent key, this APK could not update an older one."
+            exit 1
+          fi
+          echo "$KEY" | base64 --decode > "$RUNNER_TEMP/dnd-app.keystore"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -18,15 +31,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - run: npm ci
       - run: npm run build
-      - run: npx cap add android
-      - run: npx cap sync android
-      - name: Build debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug
+      - name: Build and sign
+        env:
+          ANDROID_KEYSTORE: ${{ runner.temp }}/dnd-app.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: scripts/build-apk.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: dnd-app-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: dnd-app-apk
+          path: dnd-app.apk

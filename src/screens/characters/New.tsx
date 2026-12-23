@@ -70,7 +70,7 @@ export function NewCharacter() {
         <label className="fld">Name<input className="input" value={rename} onChange={(e) => setRename(e.target.value)} /></label>
         <div className="col">
           <button className="btn pri" onClick={async () => { if (manage) await tplStore.put({ ...manage, name: rename.trim() || manage.name, updatedAt: Date.now() }); setManage(null); toast('Renamed'); }}>Save name</button>
-          <button className="btn" onClick={() => manage && exportTemplate(manage)}>Export .json</button>
+          <button className="btn" onClick={() => manage && exportTemplate(manage).catch(() => toast('Could not export that file.'))}>Export .json</button>
           <button className="btn danger" onClick={async () => { if (manage && (await confirmSheet(`Delete template "${manage.name}"?`, 'Delete'))) { await tplStore.remove(manage.id); setManage(null); } }}>Delete</button>
         </div>
       </Sheet>

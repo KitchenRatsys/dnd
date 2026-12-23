@@ -156,7 +156,7 @@ function CoreTab({ c, d, editing, update, tap }: TabProps) {
       <Features c={c} editing={editing} update={update} />
 
       <div className="row" style={{ marginTop: 14 }}>
-        <button className="btn sm grow" onClick={() => exportCharacter(c)}>Export .json</button>
+        <button className="btn sm grow" onClick={() => exportCharacter(c).catch(() => toast('Could not export that file.'))}>Export .json</button>
         <button className="btn sm grow" onClick={() => setTplName(`${c.name} build`)}>Save as template</button>
       </div>
       <div className="row" style={{ marginTop: 8 }}>

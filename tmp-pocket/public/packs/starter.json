@@ -1,0 +1,30 @@
+{
+  "format": "dnd-pack/1",
+  "id": "starter",
+  "name": "Starter spells",
+  "abbreviation": "ST",
+  "version": "1.0.0",
+  "spells": [
+    {
+      "name": "Lantern Wisp",
+      "level": 0,
+      "school": "Conjuration",
+      "classes": ["Wizard"],
+      "text": "A thumb-sized light follows you for one hour."
+    },
+    {
+      "name": "Ember Lash",
+      "level": 1,
+      "school": "Evocation",
+      "classes": ["Sorcerer", "Wizard"],
+      "text": "A whip of sparks strikes one creature within 30 feet for 2d6 fire damage."
+    },
+    {
+      "name": "Borrowed Footsteps",
+      "level": 2,
+      "school": "Illusion",
+      "classes": ["Bard", "Wizard"],
+      "text": "Your footsteps sound from a point you can see within 60 feet instead of from you."
+    }
+  ]
+}
