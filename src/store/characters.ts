@@ -15,11 +15,11 @@ export function cloneCharacter(c: Character, patch: Partial<Character> = {}): Ch
 }
 
 export function exportCharacter(c: Character) {
-  downloadJson(`${slug(c.name)}.json`, { format: CHARACTER_FORMAT, character: c });
+  return downloadJson(`${slug(c.name)}.json`, { format: CHARACTER_FORMAT, character: c });
 }
 
 export function exportTemplate(t: Template) {
-  downloadJson(`${slug(t.name)}-template.json`, { format: TEMPLATE_FORMAT, template: t });
+  return downloadJson(`${slug(t.name)}-template.json`, { format: TEMPLATE_FORMAT, template: t });
 }
 
 export async function saveAsTemplate(c: Character, name = `${c.name} build`) {

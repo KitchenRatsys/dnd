@@ -1,6 +1,15 @@
-/** Save a JSON value as a downloaded file. */
-export function downloadJson(filename: string, value: unknown) {
-  const blob = new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' });
+import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+
+/**
+ * Save a JSON value as a file. Browsers download it. The installed Android app has no downloads,
+ * so there it goes to the share sheet. Resolves false if the player closes the share sheet.
+ */
+export async function downloadJson(filename: string, value: unknown): Promise<boolean> {
+  const text = JSON.stringify(value, null, 2);
+  if (Capacitor.isNativePlatform()) return shareFile(filename, text);
+  const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -9,6 +18,19 @@ export function downloadJson(filename: string, value: unknown) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
+
+async function shareFile(filename: string, text: string): Promise<boolean> {
+  // Only the cache folder is shared with other apps by default.
+  const { uri } = await Filesystem.writeFile({ path: filename, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+  try {
+    await Share.share({ files: [uri] });
+    return true;
+  } catch (e) {
+    if (e instanceof Error && /cancell?ed/i.test(e.message)) return false;
+    throw e;
+  }
 }
 
 /** Open a file picker and resolve with the chosen file, or null if cancelled. */

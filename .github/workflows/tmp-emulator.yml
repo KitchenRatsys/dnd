@@ -1,0 +1,39 @@
+name: Temporary emulator check
+on:
+  push:
+    branches: [claude/project-thread-f1vfjs]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci && npm run build
+      - name: Two builds, one throwaway key
+        run: |
+          export ANDROID_KEYSTORE_PASSWORD=throwaway ANDROID_KEYSTORE=$RUNNER_TEMP/t.keystore
+          keytool -genkeypair -keystore $ANDROID_KEYSTORE -storetype PKCS12 -storepass throwaway -alias dnd -keyalg RSA -keysize 4096 -validity 10000 -dname CN=test
+          sed -i "s/webDir: 'dist',/webDir: 'dist', android: { webContentsDebuggingEnabled: true },/" capacitor.config.ts
+          VERSION_CODE=1 scripts/build-apk.sh && mv dnd-app.apk /tmp/v1.apk
+          VERSION_CODE=2 scripts/build-apk.sh && mv dnd-app.apk /tmp/v2.apk
+      - name: Emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
+          IMG="system-images;android-35;google_apis;x86_64"
+          yes | sdkmanager --install emulator platform-tools "$IMG" > /dev/null
+          echo no | avdmanager create avd -n t -k "$IMG" --device pixel_6
+          (emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emu.log 2>&1 &)
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core >/dev/null
+          cp $GITHUB_WORKSPACE/scripts/tmp-check.cjs . && node tmp-check.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: emulator-shots, path: /tmp/shots }

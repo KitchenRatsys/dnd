@@ -15,11 +15,16 @@ export function SettingsScreen() {
   const encs = useEncounters((x) => x.items);
   const [demo, setDemo] = useState<{ r: RollResult; n: number } | null>(null);
 
-  const exportAll = () => {
+  const exportAll = async () => {
     const backup: Backup = { format: BACKUP_FORMAT, exportedAt: new Date().toISOString(), characters: chars, templates: tpls, encounters: encs };
-    downloadJson(`dnd-backup-${new Date().toISOString().slice(0, 10)}.json`, backup);
-    s.update({ lastBackupAt: Date.now() });
-    toast(`Exported ${chars.length} characters, ${tpls.length} templates, ${encs.length} encounters`);
+    try {
+      // A cancelled export must not count as a backup.
+      if (!(await downloadJson(`dnd-backup-${new Date().toISOString().slice(0, 10)}.json`, backup))) return;
+      s.update({ lastBackupAt: Date.now() });
+      toast(`Exported ${chars.length} characters, ${tpls.length} templates, ${encs.length} encounters`);
+    } catch {
+      toast('Could not export the backup.');
+    }
   };
 
   const importAll = async () => {

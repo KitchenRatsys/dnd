@@ -43,7 +43,7 @@ export function runNextRound(run: EncounterRun): EncounterRun {
 
 export function exportEncounter(enc: Encounter) {
   const { run: _run, ...rest } = enc;
-  downloadJson(`${slug(enc.name)}-encounter.json`, { format: ENCOUNTER_FORMAT, encounter: rest });
+  return downloadJson(`${slug(enc.name)}-encounter.json`, { format: ENCOUNTER_FORMAT, encounter: rest });
 }
 
 export function parseEncounterFile(json: unknown): Encounter | null {

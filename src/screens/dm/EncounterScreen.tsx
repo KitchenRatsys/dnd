@@ -33,7 +33,7 @@ export function EncounterScreen() {
   return (
     <>
       <Header title="" back="/dm" actions={<>
-        <button className="btn sm" onClick={() => exportEncounter(enc)}>Export</button>
+        <button className="btn sm" onClick={() => exportEncounter(enc).catch(() => toast('Could not export that file.'))}>Export</button>
         <button className="btn sm pri" disabled={!enc.monsters.length} onClick={() => save({ run: startRun(enc) })}>Run</button>
       </>} />
       <input className="input" style={{ fontSize: 22, fontWeight: 800, marginTop: -8 }} value={enc.name} aria-label="Encounter name" onChange={(e) => save({ name: e.target.value })} />
