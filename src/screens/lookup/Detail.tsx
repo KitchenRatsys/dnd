@@ -175,7 +175,7 @@ function Features({ list }: { list: { level: number; name: string; text: string 
   );
 }
 
-function ClassView({ c }: { c: ClassDef }) {
+export function ClassView({ c }: { c: ClassDef }) {
   const subs = useEntries('subclasses').filter((e) => (e.data as Subclass).class === c.name);
   return (
     <>
@@ -197,7 +197,7 @@ function SubclassView({ s }: { s: Subclass }) {
   return (<><Line k="Class" v={s.class} /><div style={{ marginTop: 12 }}><Markdown text={s.text} /></div><div className="lab">Features</div><Features list={s.features} /></>);
 }
 
-function RaceView({ r }: { r: Race }) {
+export function RaceView({ r, subraces = true }: { r: Race; subraces?: boolean }) {
   const b = Object.entries(r.abilityBonuses).map(([k, v]) => `${k.toUpperCase()} ${signed(v!)}`).join(', ');
   return (
     <>
@@ -208,7 +208,7 @@ function RaceView({ r }: { r: Race }) {
       {r.text && <div style={{ marginTop: 12 }}><Markdown text={r.text} /></div>}
       {r.languages && <><div className="lab">Languages</div><Markdown text={r.languages} /></>}
       {r.traits.length > 0 && <><div className="lab">Traits</div>{r.traits.map((t) => <div key={t.name}><b>{t.name}.</b> <Markdown text={t.text} /></div>)}</>}
-      {r.subraces?.map((s) => (
+      {subraces && r.subraces?.map((s) => (
         <div key={s.name} className="card">
           <b>{s.name}</b> <span className="sub">{Object.entries(s.abilityBonuses).map(([k, v]) => `${k.toUpperCase()} ${signed(v!)}`).join(', ')}</span>
           {s.text && <Markdown text={s.text} />}
@@ -219,7 +219,7 @@ function RaceView({ r }: { r: Race }) {
   );
 }
 
-function BackgroundView({ b }: { b: Background }) {
+export function BackgroundView({ b }: { b: Background }) {
   return (
     <>
       <Line k="Skills" v={b.skills.join(', ')} />
