@@ -3,6 +3,7 @@ import { HashRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react
 import { Icon } from './components/Icon';
 import { ConfirmHost, Toaster } from './components/ui';
 import { applyTheme, useSettings } from './store/settings';
+import { BackButton } from './lib/back';
 import { loadAll } from './store/data';
 import { SettingsScreen } from './screens/Settings';
 import { Placeholder } from './screens/Placeholder';
@@ -70,6 +71,7 @@ export function App() {
   return (
     <HashRouter>
       <ScrollTop />
+      <BackButton />
       <div className="app">
         <main className="main">
           <Routes>

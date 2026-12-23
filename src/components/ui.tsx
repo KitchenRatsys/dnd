@@ -1,13 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
+import { OnBack, stepsBackTo } from '../lib/back';
 
+/** Returns to `back` through the history when the player came from there, so the device's back button never bounces between two pages. */
 export function Header({ title, back, actions }: { title: ReactNode; back?: string | true; actions?: ReactNode }) {
   const nav = useNavigate();
   return (
     <>
       {back && (typeof back === 'string'
-        ? <Link className="back" to={back}>‹ Back</Link>
+        ? <Link className="back" to={back} onClick={(e) => { const n = stepsBackTo(back); if (n) { e.preventDefault(); nav(-n); } }}>‹ Back</Link>
         : <button className="back" onClick={() => nav(-1)}>‹ Back</button>)}
       <div className="hd">
         <h1>{title}</h1>
@@ -41,6 +43,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null;
   return (
     <div className="shade" onClick={onClose}>
+      <OnBack run={onClose} />
       <div className="sheet" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         {title && <div className="row sp"><h2>{title}</h2><button className="btn sm ghost" onClick={onClose} aria-label="Close">✕</button></div>}
         {children}
