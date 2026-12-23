@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#b0102a, #ff6b81);
+  --panel: light-dark(#f3f2f7, #24232b);
+  --line: light-dark(#d9d7e0, #3d3b47);
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1 {
+  color: var(--accent);
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+}
+
+.fields,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.fields input {
+  max-width: 180px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.stat,
+.ability,
+.card {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.ability input {
+  width: 100%;
+}
+
+.stat-face {
+  display: grid;
+  width: 100%;
+  border: none;
+  background: none;
+}
+
+.stat-face strong {
+  font-size: 1.6rem;
+}
+
+.card.row {
+  align-items: center;
+}
+
+.card {
+  margin-bottom: 8px;
+}
