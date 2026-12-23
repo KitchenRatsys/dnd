@@ -28,16 +28,35 @@ Note: GitHub Pages on a private repository needs a paid GitHub plan. On the free
 
 ## Build the Android APK
 
-Run the **Android APK** workflow from the *Actions* tab. When it finishes, download `dnd-app-debug-apk` from the run's *Artifacts* and install it on the phone (allow installs from unknown sources).
+Run the **Android APK** workflow from the *Actions* tab. When it finishes, download `dnd-app-apk` from the run's *Artifacts*, unzip it and open the APK on the phone (allow installs from unknown sources).
 
-Locally (needs Android Studio / SDK and JDK 21):
+### The signing key
+
+Android only installs an update over an older copy if both were signed with the same key. Otherwise the player has to uninstall first, which deletes their characters. So every build uses one permanent key, and the workflow stops if it is missing. It reads two repository secrets (*Settings › Secrets and variables › Actions*):
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | The keystore file, encoded as base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Its password |
+
+Keep a private backup of the keystore and the password. GitHub never shows a secret again, and a lost key can't be recreated. Never commit either one.
+
+To make a key for your own copy of the app (`keytool` comes with Java):
+
+```sh
+keytool -genkeypair -keystore dnd-app.keystore -storetype PKCS12 -alias dnd-app -keyalg RSA -keysize 4096 -validity 18250
+```
+
+### On your own computer
+
+Needs Node 22, JDK 21 and the Android SDK (all but Node come with Android Studio).
 
 ```sh
 npm run build
-npx cap add android   # first time only
-npx cap sync android
-npx cap open android
+ANDROID_KEYSTORE=/path/to/dnd-app.keystore ANDROID_KEYSTORE_PASSWORD=... VERSION_CODE=... scripts/build-apk.sh
 ```
+
+`VERSION_CODE` has to be at least as high as the installed copy's; the workflow uses its run number. An APK that Android Studio makes with its *Run* button is signed with that computer's debug key, so it can't be swapped for a workflow build without uninstalling. Use it for testing only, or export your characters first.
 
 ## Licence notes
 
